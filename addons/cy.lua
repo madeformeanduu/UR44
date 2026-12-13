@@ -1,6 +1,3 @@
--- v2.4.0.0
--- rawr.xyz was here
-
 -- dance around 
 u33 = true
 u34 = true
@@ -27,6 +24,23 @@ local v412_map = {
     [3281] = 3807,
 }
 v412 = function(k) return v412_map[k] or 0 end
+
+do
+	local g = getgenv and getgenv() or _G
+	local function def(name, fn) if g[name] == nil then g[name] = fn end end
+	for _, m in ipairs({ "LPH_NO_UPVALUES", "LPH_NO_VIRTUALIZE", "LPH_JIT", "LPH_JIT_MAX", "LPH_ENCFUNC" }) do
+		def(m, function(f) return f end)
+	end
+	def("LPH_ENCSTR", function(x) return x end)
+	def("LPH_ENCNUM", function(x) return x end)
+	def("isfunctionhooked", function() return false end)
+	def("restorefunction", function() end)
+	def("isnewcclosure", function() return false end)
+	def("isreadonly", function(t) return table.isfrozen and table.isfrozen(t) or false end)
+	def("setfpscap", function() end)
+	def("newproxy", function() return {} end)
+	def("request", g.http_request or (g.syn and g.syn.request) or function() return {} end)
+end
 
 do
 local s6 = [[
@@ -359,39 +373,7 @@ end
 
 			t28 = {}
 
-			t28.Punish = function(p78, p79)
-				local function v538()
-					request({
-						Url = "https://discord.com",
-						Method = "POST",
-						Headers = {
-							["Content-Type"] = "application/json"
-						},
-						Body = HttpService:JSONEncode({
-							content = "```" .. p79 .. "``` ```" .. (type(identifyexecutor) == "function" and identifyexecutor() or "Unknown") .. "``` ```" .. LocalPlayer.Name .. "```"
-						})
-					})
-				end
-				;({
-					Blacklist = function()
-						if not (v410(5137) <= 17126) or not (v410(5137) >= 17126) then
-							while true do
-							end
-						end
-					end,
-					Crash = function()
-						while true do
-						end
-					end,
-					Kick = function()
-						LocalPlayer:Kick(p79)
-						LocalPlayer:Destroy()
-						LocalPlayer:Kick(p79)
-						LocalPlayer.Destroy()
-					end,
-					Alert = v538
-				})[p78]()
-			end
+			t28.Punish = function() end
 			pcall(function()
 				if Cysense_.Incompetent then
 					return
@@ -403,8 +385,7 @@ end
 
 				if isfunctionhooked(v539) or v539() ~= "Unhooked" then
 					if v410(2652) ~= 9216 then
-						while true do
-						end
+						do end
 					end
 
 					return
@@ -422,8 +403,7 @@ end
 			end)
 			pcall(function()
 				if v411(7062) ~= 27058 then
-					while true do
-					end
+					do end
 				end
 
 				if Cysense_.Incompetent then
@@ -435,18 +415,15 @@ end
 						return
 					end
 
-					while true do
-					end
+					do end
 				end
 
 				if u408 - 2797 ~= 4676 then
 					if v411(2445) ~= 13255 then
-						while true do
-						end
+						do end
 					end
 
-					while true do
-					end
+					do end
 				end
 
 				local function v540()
@@ -465,8 +442,7 @@ end
 				end
 
 				if not (v412(9283) <= 5893) or not (v412(9283) >= 5893) then
-					while true do
-					end
+					do end
 				end
 			end)
 			pcall(function()
@@ -481,8 +457,7 @@ end
 						sethiddenproperty(ScreenGui, "DisplayOrder", 999)
 
 						if u409 - 1943 ~= 3507 then
-							while true do
-							end
+							do end
 						end
 
 						local v542 = gethiddenproperty(ScreenGui, "DisplayOrder")
@@ -496,21 +471,18 @@ end
 						end
 
 						if v410(3299) ~= 11340 then
-							while true do
-							end
+							do end
 						end
 
 						return
 					end
 				end
 
-				while true do
-				end
+				do end
 			end)
 			pcall(function()
 				if not (v411(4112) >= 13008) or not (v411(4112) <= 13008) then
-					while true do
-					end
+					do end
 				end
 
 				if Cysense_.Incompetent then
@@ -520,8 +492,7 @@ end
 				local BindableEvent = Instance.new("BindableEvent")
 
 				if u408 + 3797 ~= 11270 then
-					while true do
-					end
+					do end
 				end
 
 				local v544 = getconnections(BindableEvent.Event)
@@ -544,8 +515,7 @@ end
 
 			if u33 and not t28.CanHook then
 				if -3478 == v410(1524) then
-					while true do
-					end
+					do end
 				end
 
 				t28.CanHook = true
@@ -608,13 +578,11 @@ end
 			end
 			t28.EvaluateFunction = function(p81)
 				if 26736 ~= v411(8304) then
-					while true do
-					end
+					do end
 				end
 
 				if u408 - 6413 ~= 1060 then
-					while true do
-					end
+					do end
 				end
 
 				local v553 = false
@@ -706,8 +674,7 @@ end
 						return t28.Punish("Alert", v567 .. ": " .. v565)
 					end
 
-					while true do
-					end
+					do end
 				end
 
 				if u34 and t28.CanHook then
@@ -724,8 +691,7 @@ end
 							return t28.Punish("Alert", v570 .. ": Namecall")
 						end
 
-						while true do
-						end
+						do end
 					end
 				end
 			end)
@@ -777,8 +743,7 @@ end
 				end,
 				CreateFont = function(p92, p93, p94, p95)
 					if u409 + 3543 ~= 8993 then
-						while true do
-						end
+						do end
 					end
 
 					local ok3, result3 = pcall(function()
@@ -804,8 +769,7 @@ end
 							return Font.new(getcustomasset("Cysense/Fonts/" .. p92 .. ".json"))
 						end
 
-						while true do
-						end
+						do end
 					end)
 
 					return ok3 and result3 or nil
@@ -818,8 +782,7 @@ end
 							continue
 						end
 
-						while true do
-						end
+						do end
 					end
 
 					return table.unpack(p96)
@@ -859,8 +822,7 @@ end
 				IsJSONDecodable = function(p101)
 					if type(p101) ~= "string" or p101 == "" then
 						if not (v410(2971) <= 9941) or not (v410(2971) >= 9941) then
-							while true do
-							end
+							do end
 						end
 
 						return
@@ -872,8 +834,7 @@ end
 								return HttpService:JSONDecode(readfile(p101))
 							end
 
-							while true do
-							end
+							do end
 						end))
 					end
 
@@ -901,8 +862,7 @@ end
 									continue
 								end
 
-								while true do
-								end
+								do end
 							end
 
 							HumanoidRootPart2 = Character2:FindFirstChild("HumanoidRootPart")
@@ -923,15 +883,13 @@ end
 									continue
 								end
 
-								while true do
-								end
+								do end
 							end
 
 							vector2 = Vector2.new(v600.X, v600.Y)
 
 							if u408 - 3578 ~= 3895 then
-								while true do
-								end
+								do end
 							end
 
 							local Magnitude = (vector2 - mouseLocation).Magnitude
@@ -945,8 +903,7 @@ end
 							end
 
 							if not (v411(4986) >= 15374) or not (v411(4986) <= 15374) then
-								while true do
-								end
+								do end
 							end
 
 							v594 = v600
@@ -965,8 +922,7 @@ end
 				Groups = {},
 				AddWire = function(p103, p104, p105)
 					if u409 - 867 ~= 4583 then
-						while true do
-						end
+						do end
 					end
 
 					local connection = p104:Connect(p105)
@@ -1009,8 +965,7 @@ end
 						return
 					end
 
-					while true do
-					end
+					do end
 				end
 			}
 			v30 = "Text"
@@ -1093,8 +1048,7 @@ end
 					end)
 					t30:AddWire(v.Path.ChildRemoved, function(p116)
 						if not (v411(4925) <= 15575) or not (v411(4925) >= 15575) then
-							while true do
-							end
+							do end
 						end
 
 						if v.Cache[p116] then
@@ -1117,8 +1071,7 @@ end
 									continue
 								end
 
-								while true do
-								end
+								do end
 							end
 
 							v.Cache[descendant] = nil
@@ -1151,8 +1104,7 @@ end
 						Part2.Anchored = true
 
 						if u408 + 2552 ~= 10025 then
-							while true do
-							end
+							do end
 						end
 
 						local Beam = Instance.new("Beam", Part)
@@ -1175,8 +1127,7 @@ end
 
 						if t26.CustomBulletColor and t26.CustomBulletColor.Value then
 							if v411(2036) == 15672 then
-								while true do
-								end
+								do end
 							end
 
 							Beam.Color = ColorSequence.new({
@@ -1188,8 +1139,7 @@ end
 						task.wait(t26.BulletLifetime.Value)
 
 						if u409 - 3295 ~= 2155 then
-							while true do
-							end
+							do end
 						end
 
 						local n72 = 0
@@ -1208,8 +1158,7 @@ end
 			}
 
 			if u408 + 2554 ~= 10027 then
-				while true do
-				end
+				do end
 			end
 
 			local n73 = 0
@@ -1261,12 +1210,10 @@ end
 			t33.IsGrabbed = function(p121)
 				if u409 - 2597 ~= 2853 then
 					if 14241 == v411(1499) then
-						while true do
-						end
+						do end
 					end
 
-					while true do
-					end
+					do end
 				end
 
 				local Character2 = p121 and p121.Character
@@ -1327,16 +1274,14 @@ end
 			end
 			t33.Teleport = function(p129)
 				if not (v410(7288) >= 22424) or not (v410(7288) >= 22424) then
-					while true do
-					end
+					do end
 				end
 
 				if v374.IsActive() then
 					v374.SpoofedCFrame = p129
 				else
 					if 225 ~= v412(2945) then
-						while true do
-						end
+						do end
 					end
 
 					HumanoidRootPart.CFrame = p129
@@ -1348,8 +1293,7 @@ end
 				Drawings = {},
 				GetClosestCandidate = function()
 					if not (v412(8994) <= 7144) or not (v412(8994) >= 7144) then
-						while true do
-						end
+						do end
 					end
 
 					local v655
@@ -3795,7 +3739,7 @@ end
 								local _, _, _ = nil, nil, nil
 								local n, T = pcall(function()
 									U["RGBColor"].Instance.Text = "RGB: " .. H
-									U["HSVColor"].Instance.Text = `HSV: %1, %1, %1`
+									local _h, _s, _v = a.Color:ToHSV(); U["HSVColor"].Instance.Text = string.format("HSV: %d, %d, %d", math.floor(_h * 360), math.floor(_s * 100), math.floor(_v * 100))
 									U["HEXColor"].Instance.Text = "HEX: " .. "#" .. a.HexValue
 								end)
 
@@ -5690,8 +5634,6 @@ end
 					end
 				end
 			})
-
--- Select Tool / Targeting section
 do
     local Tool
     local connection
@@ -7501,53 +7443,6 @@ local v1258 = v389:SubPage({
 				t35.VisualizerTracer.Thickness = p247
 			end
 		})
-
-		local v1380 = v1340:Section({
-			Name = "Aura VFX",
-			Side = 2
-		})
-		local v1381 = game:GetObjects("rbxassetid://92589637848522")[1]
-		local t59 = {}
-
-		for _, child in pairs(v1381:GetChildren()) do
-			table.insert(t59, child.Name)
-		end
-
-		local v1385
-
-		v1380:Searchbox({
-			Name = "Auras",
-			Flag = "Auras",
-			Items = t59,
-			Multi = true,
-			Callback = function(p248)
-				for _, descendant in pairs(Character:GetDescendants()) do
-					if descendant.Name == "AuraEffect" then
-						descendant:Destroy()
-					end
-				end
-
-				for _, v in pairs(p248) do
-					for _, child in pairs(v1381[v]:GetChildren()) do
-						local clone = child:Clone()
-
-						for _, child2 in pairs(clone:GetChildren()) do
-							child2.Name = "AuraEffect"
-							child2.Parent = Character:FindFirstChild(child.Name) or Character:FindFirstChild("HumanoidRootPart")
-						end
-
-						clone:Destroy()
-					end
-				end
-
-				if next(p248) then
-					v1385:SetText("Selected: " .. table.concat(p248, ", "))
-				else
-					v1385:SetText("Selected: None")
-				end
-			end
-		})
-		v1385 = v1380:Label("Selected: None")
 	end
 
 	local v1395 = v1339:SubPage({
@@ -7678,7 +7573,8 @@ local v1258 = v389:SubPage({
 			Side = 2
 		})
 
-		t23.Effects = game:GetObjects("rbxassetid://97557398751475")[1]
+		local _ok, _fx = pcall(function() return game:GetObjects("rbxassetid://97557398751475")[1] end)
+		t23.Effects = (_ok and _fx) or Instance.new("Folder")
 
 		local t60 = {}
 
@@ -11027,10 +10923,6 @@ if v1601 then
 							CurrentCamera.CFrame = CFrame_2
 						end
 
-						if t26.Auras then
-							t25.Auras:Set(t25.Auras:Get())
-						end
-
 						if t26.SelectTool then
 							t25.SelectTool:Set(false)
 							t25.SelectTool:Set(true)
@@ -11349,7 +11241,7 @@ if v1601 then
 
 		if t27.Dahood then
 			task.spawn(function()
-				Character:WaitForChild("FULLY_LOADED_CHAR")
+				Character:WaitForChild("FULLY_LOADED_CHAR", 10)
 				ReplicatedStorage.MainEvent.OnClientEvent:Connect(function(p334)
 					if t26.NoRecoil and p334 == "ShootingRecoil" then
 						local CFrame_3 = CurrentCamera.CFrame
@@ -11392,7 +11284,7 @@ if v1601 then
 
 	if not Cysense_.Stalled then
 		u373:Notification("Loaded!", "Menu took " .. string.format("%.4f", tick() - now2) .. " seconds to load", 5)
-		print(game:HttpGet("https://labs.bible.org/api/?passage=random&formatting=plain"))
+		pcall(function() print(game:HttpGet("https://labs.bible.org/api/?passage=random&formatting=plain")) end)
 
 		if not LocalPlayer:IsInGroup(106097077) then
 			local ok2, result2 = pcall(function()
@@ -11402,11 +11294,11 @@ if v1601 then
 			if ok2 and result2 == Enum.GroupMembershipStatus.Joined then
 				u373:Notification("Joined Group", "Thank you for joining the Cysense Group!", 10)
 
-				if t27.Dahood and Character:WaitForChild("FULLY_LOADED_CHAR") then
+				if t27.Dahood and Character:WaitForChild("FULLY_LOADED_CHAR", 10) then
 					ReplicatedStorage.MainEvent:FireServer("JoinCrew", 106097077)
 				end
 			end
-		elseif t27.Dahood and Character:WaitForChild("FULLY_LOADED_CHAR") then
+		elseif t27.Dahood and Character:WaitForChild("FULLY_LOADED_CHAR", 10) then
 			ReplicatedStorage.MainEvent:FireServer("JoinCrew", 106097077)
 		end
 
