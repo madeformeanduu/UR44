@@ -402,8 +402,46 @@ function Library:CreateLabel(Properties, IsHud)
     return Library:Create(_Instance, Properties);
 end;
 
+Library.UserAgent = "rawr baby (https://github.com/imcomingforyou6959-gif/UR4)"
+
+function Library:KeepOnScreen(Frame)
+    local Gui = Library.ScreenGui
+    local View = Gui.AbsoluteSize
+    local Size = Frame.AbsoluteSize
+    if View.X <= 0 or View.Y <= 0 then return end
+
+    local Pos = Frame.AbsolutePosition - Gui.AbsolutePosition
+    local DX = math.clamp(Pos.X, 0, math.max(View.X - Size.X, 0)) - Pos.X
+    local DY = math.clamp(Pos.Y, 0, math.max(View.Y - Size.Y, 0)) - Pos.Y
+
+    if math.abs(DX) >= 1 or math.abs(DY) >= 1 then
+        Frame.Position = Frame.Position + UDim2.fromOffset(DX, DY)
+    end
+end
+
+function Library:WatchBounds(Frame)
+    local Pending = false
+    local function Queue()
+        if Pending or not Frame.Visible then return end
+        Pending = true
+        task.defer(function()
+            Pending = false
+            if Frame.Parent and Frame.Visible then
+                Library:KeepOnScreen(Frame)
+            end
+        end)
+    end
+
+    Frame:GetPropertyChangedSignal('AbsolutePosition'):Connect(Queue)
+    Frame:GetPropertyChangedSignal('AbsoluteSize'):Connect(Queue)
+    Frame:GetPropertyChangedSignal('Visible'):Connect(Queue)
+    Library:GiveSignal(Library.ScreenGui:GetPropertyChangedSignal('AbsoluteSize'):Connect(Queue))
+    Queue()
+end
+
 function Library:MakeDraggable(Instance, Cutoff)
     Instance.Active = true;
+    Library:WatchBounds(Instance);
 
     Instance.InputBegan:Connect(function(Input)
         if IsClick(Input) then
@@ -428,6 +466,7 @@ function Library:MakeDraggable(Instance, Cutoff)
                         X - ObjPos.X + (Instance.Size.X.Offset * Instance.AnchorPoint.X),
                         Y - ObjPos.Y + (Instance.Size.Y.Offset * Instance.AnchorPoint.Y)
                     );
+                    Library:KeepOnScreen(Instance);
                 end;
 
                 RenderStepped:Wait();
@@ -470,26 +509,31 @@ function Library:AddToolTip(InfoStr, HoverInstance)
         TextColor3 = 'FontColor',
     });
 
-    local IsHovering = false
+    local Generation = 0
 
     HoverInstance.MouseEnter:Connect(function()
         if Library:MouseIsOverOpenedFrame(HoverInstance) then
             return
         end
 
-        IsHovering = true
-
-        Tooltip.Position = UDim2.fromOffset(Mouse.X + 15, Mouse.Y + 12)
+        Generation = Generation + 1
+        local Current = Generation
+        local LastX, LastY
         Tooltip.Visible = true
 
-        while IsHovering do
+        while Current == Generation and Tooltip.Parent do
+            local MX, MY = Mouse.X, Mouse.Y
+            if MX ~= LastX or MY ~= LastY then
+                LastX, LastY = MX, MY
+                Tooltip.Position = UDim2.fromOffset(MX + 15, MY + 12)
+                Library:KeepOnScreen(Tooltip)
+            end
             RunService.Heartbeat:Wait()
-            Tooltip.Position = UDim2.fromOffset(Mouse.X + 15, Mouse.Y + 12)
         end
     end)
 
     HoverInstance.MouseLeave:Connect(function()
-        IsHovering = false
+        Generation = Generation + 1
         Tooltip.Visible = false
     end)
 end
@@ -843,17 +887,11 @@ function Library:RemoveFromRegistry(Instance)
     local Data = Library.RegistryMap[Instance];
 
     if Data then
-        for Idx = #Library.Registry, 1, -1 do
-            if Library.Registry[Idx] == Data then
-                table.remove(Library.Registry, Idx);
-            end;
-        end;
+        local Index = table.find(Library.Registry, Data);
+        if Index then table.remove(Library.Registry, Index) end;
 
-        for Idx = #Library.HudRegistry, 1, -1 do
-            if Library.HudRegistry[Idx] == Data then
-                table.remove(Library.HudRegistry, Idx);
-            end;
-        end;
+        local HudIndex = table.find(Library.HudRegistry, Data);
+        if HudIndex then table.remove(Library.HudRegistry, HudIndex) end;
 
         Library.RegistryMap[Instance] = nil;
     end;
@@ -929,8 +967,10 @@ function Library:SetBackgroundImage(Source, Transparency)
 
             local Name = 'rawr_bg_' .. tostring(#Source) .. '_' .. Source:gsub('%W', ''):sub(-24) .. '.png';
             if not (isfile and isfile(Name)) then
-                local Ok, Res = pcall(Send, { Url = Source, Method = 'GET' });
-                if not (Ok and Res and Res.Body and #Res.Body > 100) then
+                local Ok, Res = pcall(Send, { Url = Source, Method = 'GET', Headers = { ['User-Agent'] = Library.UserAgent } });
+                local Status = Ok and Res and tonumber(Res.StatusCode);
+                -- don't cache error pages as images
+                if not (Status == 200 and Res.Body and #Res.Body > 100 and Res.Body:sub(1, 1) ~= '<') then
                     Library.BackgroundPending[Source] = nil;
                     return Library:Notify('Could not download the background image', 4);
                 end;
@@ -1047,6 +1087,7 @@ do
         local function UpdatePickerPosition()
             if not PickerFrameOuter.Visible then return end
             PickerFrameOuter.Position = UDim2.fromOffset(DisplayFrame.AbsolutePosition.X, DisplayFrame.AbsolutePosition.Y + 18);
+            Library:KeepOnScreen(PickerFrameOuter)
         end
 
         DisplayFrame:GetPropertyChangedSignal('AbsolutePosition'):Connect(UpdatePickerPosition)
@@ -1287,6 +1328,7 @@ do
                     (DisplayFrame.AbsolutePosition.X + DisplayFrame.AbsoluteSize.X) + 4,
                     DisplayFrame.AbsolutePosition.Y + 1
                 )
+                Library:KeepOnScreen(ContextMenu.Container)
             end
 
             local function updateMenuSize()
@@ -1662,6 +1704,7 @@ do
         local function UpdateModePosition()
             if not ModeSelectOuter.Visible then return end;
             ModeSelectOuter.Position = UDim2.fromOffset(ToggleLabel.AbsolutePosition.X + ToggleLabel.AbsoluteSize.X + 4, ToggleLabel.AbsolutePosition.Y + 1);
+            Library:KeepOnScreen(ModeSelectOuter);
         end;
 
         ToggleLabel:GetPropertyChangedSignal('AbsolutePosition'):Connect(UpdateModePosition);
@@ -3585,7 +3628,18 @@ do
 
         local function RecalculateListPosition()
             if not ListOuter.Visible then return end;
-            ListOuter.Position = UDim2.fromOffset(DropdownOuter.AbsolutePosition.X, DropdownOuter.AbsolutePosition.Y + DropdownOuter.Size.Y.Offset + 1);
+            local X = DropdownOuter.AbsolutePosition.X
+            local Y = DropdownOuter.AbsolutePosition.Y + DropdownOuter.Size.Y.Offset + 1
+            local Height = ListOuter.AbsoluteSize.Y
+            local MaxHeight = MAX_DROPDOWN_ITEMS * 20 + 2
+            local Above = DropdownOuter.AbsolutePosition.Y - 1
+
+            -- open upwards when there is no room below
+            if Y + MaxHeight > ScreenGui.AbsoluteSize.Y and Above >= MaxHeight then
+                Y = Above - Height
+            end
+
+            ListOuter.Position = UDim2.fromOffset(X, Y);
         end;
 
         local function RecalculateListSize(YSize)
@@ -3597,6 +3651,7 @@ do
 
         DropdownOuter:GetPropertyChangedSignal('AbsolutePosition'):Connect(RecalculateListPosition);
         ListOuter:GetPropertyChangedSignal('Visible'):Connect(RecalculateListPosition);
+        ListOuter:GetPropertyChangedSignal('AbsoluteSize'):Connect(RecalculateListPosition);
 
         local ListInner = Library:Create('Frame', {
             BackgroundColor3 = Library.MainColor;
@@ -5513,7 +5568,7 @@ function RawrLyrics.LoadFont()
             local send = request or http_request or (syn and syn.request)
             for _, url in ipairs(RawrLyrics.FontUrls) do
                 if data or not send then break end
-                local ok, response = pcall(send, { Url = url, Method = "GET" })
+                local ok, response = pcall(send, { Url = url, Method = "GET", Headers = { ["User-Agent"] = library and library.UserAgent } })
                 local body = ok and response and response.Body
                 if body and #body > 1000000 and body:match("^%x+:") then
                     data = body
@@ -6774,14 +6829,14 @@ function Library:CreateSpotifyPlayer()
         end
 
         local function Download(url)
-            local ok, body = pcall(function() return game:HttpGet(url) end)
-            if ok and Extension(body) then return body end
             if Request then
-                local sent, resp = pcall(Request, { Url = url, Method = "GET" })
+                local sent, resp = pcall(Request, { Url = url, Method = "GET", Headers = { ["User-Agent"] = Library.UserAgent } })
                 if sent and resp and resp.StatusCode == 200 and Extension(resp.Body) then
                     return resp.Body
                 end
             end
+            local ok, body = pcall(function() return game:HttpGet(url) end)
+            if ok and Extension(body) then return body end
             return nil
         end
 
@@ -7780,7 +7835,7 @@ function Library:CreateSpotifyPlayer()
                 Url = url,
                 Method = "GET",
                 Headers = headers or {
-                    ["User-Agent"] = "rawr baby (https://github.com/imcomingforyou6959-gif/UR4)",
+                    ["User-Agent"] = Library.UserAgent,
                     ["Accept"] = "application/json",
                 },
             })
@@ -8376,7 +8431,7 @@ function Library:CreateSpotifyPlayer()
         local ok, resp = pcall(Request, {
             Url = "https://accounts.spotify.com/api/token",
             Method = "POST",
-            Headers = { ["Content-Type"] = "application/x-www-form-urlencoded" },
+            Headers = { ["Content-Type"] = "application/x-www-form-urlencoded", ["User-Agent"] = Library.UserAgent },
             Body = body,
         })
         if not ok or not resp or resp.StatusCode ~= 200 or not resp.Body or resp.Body == "" then return false end
@@ -8426,6 +8481,7 @@ function Library:CreateSpotifyPlayer()
             Headers = {
                 ["Authorization"] = "Bearer " .. Token,
                 ["Content-Type"]  = "application/json",
+                ["User-Agent"]    = Library.UserAgent,
             },
             Body = reqBody,
         })
