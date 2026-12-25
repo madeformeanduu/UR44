@@ -35,6 +35,7 @@ local ThemeManager = {} do
 	ThemeManager.IgnoreIndexes = {
 		'ThemeManager_ThemeList', 'ThemeManager_CustomThemeList', 'ThemeManager_CustomThemeName',
 		'ThemeManager_AlphaPreset', 'ThemeManager_BgImage', 'ThemeManager_BgImageAlpha',
+		'ThemeManager_UIScale',
 	}
 	for _, slot in ipairs(Slots) do table.insert(ThemeManager.IgnoreIndexes, slot.Id) end
 
@@ -177,6 +178,35 @@ local ThemeManager = {} do
 		custom:AddSlider('ThemeManager_BgImageAlpha', {
 			Text = 'image transparency', Default = 0.5, Min = 0, Max = 1, Rounding = 2, Compact = true,
 		})
+
+		local scalePath = self.Folder .. '/themes/uiscale.txt'
+		local savedScale = isfile(scalePath) and tonumber(readfile(scalePath))
+
+		custom:AddSlider('ThemeManager_UIScale', {
+			Text = 'UI scale', Default = math.clamp(math.floor(savedScale or 100), 50, 150),
+			Min = 50, Max = 150, Rounding = 0, Suffix = '%', Compact = false,
+		})
+
+		local scalePending = 0
+		local function UpdateScale()
+			scalePending += 1
+			local mine = scalePending
+			task.delay(0.3, function()
+				-- wait for release, so the slider doesn't move while being dragged
+				local input = game:GetService('UserInputService')
+				while mine == scalePending and input:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) do
+					task.wait(0.1)
+				end
+				if mine ~= scalePending or not self.Library.SetUIScale then return end
+
+				local value = Options.ThemeManager_UIScale.Value
+				self.Library:SetUIScale(value)
+				writefile(scalePath, tostring(value))
+			end)
+		end
+
+		Options.ThemeManager_UIScale:OnChanged(UpdateScale)
+		UpdateScale()
 
 		local ThemesArray = {}
 		for Name, Theme in next, self.BuiltInThemes do
