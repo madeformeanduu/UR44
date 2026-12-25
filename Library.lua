@@ -367,8 +367,9 @@ function Library:PopIn(Inst, From, Time)
         Scale.Name = 'PopScale';
         Scale.Parent = Inst;
     end;
-    Scale.Scale = From or 0.92;
-    Library:Tween(Scale, Time or 0.18, { Scale = 1 });
+    local Base = Inst.Parent == Library.ScreenGui and Library.UIScale or 1;
+    Scale.Scale = (From or 0.92) * Base;
+    Library:Tween(Scale, Time or 0.18, { Scale = Base });
 end;
 
 function Library:ApplyTextStroke(Inst)
@@ -404,15 +405,59 @@ end;
 
 Library.UserAgent = "rawr baby (https://github.com/imcomingforyou6959-gif/UR4)"
 
+local FullScreen = Instance.new('ScreenGui')
+FullScreen.IgnoreGuiInset = true
+pcall(function() FullScreen.ScreenInsets = Enum.ScreenInsets.None end)
+ProtectGui(FullScreen)
+FullScreen.Parent = CoreGui
+
+-- screen edges, in ScreenGui coordinates
+function Library:GetScreenBounds()
+    local Gui = Library.ScreenGui
+    local Min = FullScreen.AbsolutePosition - Gui.AbsolutePosition
+    local Size = FullScreen.AbsoluteSize
+    if Size.X <= 0 or Size.Y <= 0 then
+        return Vector2.zero, Gui.AbsoluteSize
+    end
+    return Min, Min + Size
+end
+
+Library.UIScale = 1
+
+function Library:Unscale(Value)
+    return Value / Library.UIScale
+end
+
+local function ApplyUIScale(Child)
+    if not Child:IsA('GuiObject') then return end
+    local Scale = Child:FindFirstChild('PopScale')
+    if not Scale then
+        Scale = Instance.new('UIScale')
+        Scale.Name = 'PopScale'
+        Scale.Parent = Child
+    end
+    Scale.Scale = Library.UIScale
+end
+
+-- Percent: 100 is normal size
+function Library:SetUIScale(Percent)
+    Percent = tonumber(Percent)
+    if not Percent then return end
+    Library.UIScale = math.clamp(Percent, 50, 150) / 100
+    for _, Child in next, Library.ScreenGui:GetChildren() do
+        ApplyUIScale(Child)
+    end
+end
+
 function Library:KeepOnScreen(Frame)
     local Gui = Library.ScreenGui
-    local View = Gui.AbsoluteSize
+    local Min, Max = Library:GetScreenBounds()
     local Size = Frame.AbsoluteSize
-    if View.X <= 0 or View.Y <= 0 then return end
+    if Max.X <= Min.X or Max.Y <= Min.Y then return end
 
     local Pos = Frame.AbsolutePosition - Gui.AbsolutePosition
-    local DX = math.clamp(Pos.X, 0, math.max(View.X - Size.X, 0)) - Pos.X
-    local DY = math.clamp(Pos.Y, 0, math.max(View.Y - Size.Y, 0)) - Pos.Y
+    local DX = math.clamp(Pos.X, Min.X, math.max(Max.X - Size.X, Min.X)) - Pos.X
+    local DY = math.clamp(Pos.Y, Min.Y, math.max(Max.Y - Size.Y, Min.Y)) - Pos.Y
 
     if math.abs(DX) >= 1 or math.abs(DY) >= 1 then
         Frame.Position = Frame.Position + UDim2.fromOffset(DX, DY)
@@ -463,8 +508,8 @@ function Library:MakeDraggable(Instance, Cutoff)
                 if X ~= LastX or Y ~= LastY then
                     LastX, LastY = X, Y;
                     Instance.Position = UDim2.fromOffset(
-                        X - ObjPos.X + (Instance.Size.X.Offset * Instance.AnchorPoint.X),
-                        Y - ObjPos.Y + (Instance.Size.Y.Offset * Instance.AnchorPoint.Y)
+                        X - ObjPos.X + (Instance.AbsoluteSize.X * Instance.AnchorPoint.X),
+                        Y - ObjPos.Y + (Instance.AbsoluteSize.Y * Instance.AnchorPoint.Y)
                     );
                     Library:KeepOnScreen(Instance);
                 end;
@@ -741,14 +786,14 @@ function Library:GoToSearchable(Entry)
             }):Play()
         end
 
-        local W = Entry.Kind == 'Toggle' and (Inst.Parent.AbsoluteSize.X - 2) or (Inst.AbsoluteSize.X + 6)
+        local W = Entry.Kind == 'Toggle' and (Library:Unscale(Inst.Parent.AbsoluteSize.X) - 2) or (Library:Unscale(Inst.AbsoluteSize.X) + 6)
 
         local Flash = Library:Create('Frame', {
             BackgroundColor3 = Library.AccentColor;
             BackgroundTransparency = 0.7;
             BorderSizePixel = 0;
             Position = UDim2.fromOffset(-3, -3);
-            Size = UDim2.fromOffset(W, Inst.AbsoluteSize.Y + 6);
+            Size = UDim2.fromOffset(W, Library:Unscale(Inst.AbsoluteSize.Y) + 6);
             ZIndex = 12;
             Parent = Inst;
         });
@@ -1013,12 +1058,17 @@ function Library:Unload()
         Library.OnUnload()
     end
 
+    FullScreen:Destroy()
     ScreenGui:Destroy()
 end
 
 function Library:OnUnload(Callback)
     Library.OnUnload = Callback
 end
+
+Library:GiveSignal(ScreenGui.ChildAdded:Connect(function(Child)
+    if Library.UIScale ~= 1 then ApplyUIScale(Child) end
+end))
 
 Library:GiveSignal(ScreenGui.DescendantRemoving:Connect(function(Instance)
     if Library.RegistryMap[Instance] then
@@ -1341,7 +1391,7 @@ do
 
                 ContextMenu.Container.Size = UDim2.fromOffset(
                     menuWidth + 8,
-                    ContextMenu.Inner.Layout.AbsoluteContentSize.Y + 4
+                    Library:Unscale(ContextMenu.Inner.Layout.AbsoluteContentSize.Y) + 4
                 )
             end
 
@@ -2587,7 +2637,7 @@ do
         });
 
         if DoesWrap then
-            local Y = select(2, Library:GetTextBounds(Text, Library.Font, 14, Vector2.new(TextLabel.AbsoluteSize.X, math.huge)))
+            local Y = select(2, Library:GetTextBounds(Text, Library.Font, 14, Vector2.new(Library:Unscale(TextLabel.AbsoluteSize.X), math.huge)))
             TextLabel.Size = UDim2.new(1, -4, 0, Y)
         else
             Library:Create('UIListLayout', {
@@ -2607,7 +2657,7 @@ do
             TextLabel.Text = Text
 
             if DoesWrap then
-                local Y = select(2, Library:GetTextBounds(Text, Library.Font, 14, Vector2.new(TextLabel.AbsoluteSize.X, math.huge)))
+                local Y = select(2, Library:GetTextBounds(Text, Library.Font, 14, Vector2.new(Library:Unscale(TextLabel.AbsoluteSize.X), math.huge)))
                 TextLabel.Size = UDim2.new(1, -4, 0, Y)
             end
 
@@ -2997,7 +3047,7 @@ do
 
         local function Update()
             local PADDING = 2
-            local reveal = Container.AbsoluteSize.X
+            local reveal = Library:Unscale(Container.AbsoluteSize.X)
 
             if not Box:IsFocused() or Box.TextBounds.X <= reveal - 2 * PADDING then
 
@@ -3129,7 +3179,7 @@ do
 
             for _, Child in next, ToggleLabel:GetChildren() do
                 if Child:IsA('GuiObject') and Child.Visible then
-                    W = math.min(W, Child.AbsolutePosition.X - BaseX - 4);
+                    W = math.min(W, Library:Unscale(Child.AbsolutePosition.X - BaseX) - 4);
                 end;
             end;
 
@@ -3376,14 +3426,14 @@ do
             if Slider.Shared then return end
             Slider.Shared = true
             SliderInner:GetPropertyChangedSignal('AbsoluteSize'):Connect(function()
-                local W = SliderInner.AbsoluteSize.X - 2
+                local W = Library:Unscale(SliderInner.AbsoluteSize.X) - 2
                 if W > 20 then
                     Slider.MaxSize = W
                     Slider:Display()
                 end
             end)
             task.defer(function()
-                local W = SliderInner.AbsoluteSize.X - 2
+                local W = Library:Unscale(SliderInner.AbsoluteSize.X) - 2
                 if W > 20 then
                     Slider.MaxSize = W
                     Slider:Display()
@@ -3441,7 +3491,7 @@ do
 
                 while IsHeld(Input) do
                     local nMPos = Mouse.X;
-                    local nX = math.clamp(gPos + (nMPos - mPos) + Diff, 0, Slider.MaxSize);
+                    local nX = math.clamp(Library:Unscale(nMPos - Fill.AbsolutePosition.X), 0, Slider.MaxSize);
 
                     local nValue = Slider:GetValueFromXOffset(nX);
                     local OldValue = Slider.Value;
@@ -3465,7 +3515,7 @@ do
 
         if Library.IsMobile and not Groupbox.InSettings then
         SliderInner:GetPropertyChangedSignal('AbsoluteSize'):Connect(function()
-            local W = SliderInner.AbsoluteSize.X - 2
+            local W = Library:Unscale(SliderInner.AbsoluteSize.X) - 2
             if W > 20 then
                 Slider.MaxSize = W
                 Slider:Display()
@@ -3629,13 +3679,14 @@ do
         local function RecalculateListPosition()
             if not ListOuter.Visible then return end;
             local X = DropdownOuter.AbsolutePosition.X
-            local Y = DropdownOuter.AbsolutePosition.Y + DropdownOuter.Size.Y.Offset + 1
+            local Y = DropdownOuter.AbsolutePosition.Y + DropdownOuter.AbsoluteSize.Y + 1
             local Height = ListOuter.AbsoluteSize.Y
-            local MaxHeight = MAX_DROPDOWN_ITEMS * 20 + 2
+            local MaxHeight = (MAX_DROPDOWN_ITEMS * 20 + 2) * Library.UIScale
+            local Min, Max = Library:GetScreenBounds()
             local Above = DropdownOuter.AbsolutePosition.Y - 1
 
             -- open upwards when there is no room below
-            if Y + MaxHeight > ScreenGui.AbsoluteSize.Y and Above >= MaxHeight then
+            if Y + MaxHeight > Max.Y and Above - Min.Y >= MaxHeight then
                 Y = Above - Height
             end
 
@@ -3643,7 +3694,7 @@ do
         end;
 
         local function RecalculateListSize(YSize)
-            ListOuter.Size = UDim2.fromOffset(DropdownOuter.AbsoluteSize.X, YSize or (MAX_DROPDOWN_ITEMS * 20 + 2))
+            ListOuter.Size = UDim2.fromOffset(Library:Unscale(DropdownOuter.AbsoluteSize.X), YSize or (MAX_DROPDOWN_ITEMS * 20 + 2))
         end;
 
         RecalculateListPosition();
@@ -3860,8 +3911,8 @@ do
             local Count = #Dropdown.Values;
             local Height = math.clamp(Count * 20, 0, MAX_DROPDOWN_ITEMS * 20) + 1;
             ListOuter.ClipsDescendants = true;
-            ListOuter.Size = UDim2.fromOffset(DropdownOuter.AbsoluteSize.X, 0);
-            Library:Tween(ListOuter, 0.18, { Size = UDim2.fromOffset(DropdownOuter.AbsoluteSize.X, Height) });
+            ListOuter.Size = UDim2.fromOffset(Library:Unscale(DropdownOuter.AbsoluteSize.X), 0);
+            Library:Tween(ListOuter, 0.18, { Size = UDim2.fromOffset(Library:Unscale(DropdownOuter.AbsoluteSize.X), Height) });
             Library:Tween(DropdownArrow, 0.18, { Rotation = 180 });
         end;
 
@@ -4007,7 +4058,7 @@ do
         });
 
         function Depbox:Resize()
-            Holder.Size = UDim2.new(1, 0, 0, Layout.AbsoluteContentSize.Y);
+            Holder.Size = UDim2.new(1, 0, 0, Library:Unscale(Layout.AbsoluteContentSize.Y));
             Groupbox:Resize();
         end;
 
@@ -4438,7 +4489,7 @@ function Library:CreateWindow(...)
         if View.X < 50 or View.Y < 50 then
             View = workspace.CurrentCamera.ViewportSize
         end
-        return math.max(math.min(BaseW, View.X - 16), 300), math.max(math.min(BaseH, View.Y - 16), 220)
+        return math.max(math.min(BaseW, Library:Unscale(View.X - 16)), 300), math.max(math.min(BaseH, Library:Unscale(View.Y - 16)), 220)
     end
 
     if Library.IsMobile then
@@ -4903,7 +4954,7 @@ function Library:CreateWindow(...)
 
         for _, Side in next, { LeftSide, RightSide } do
             Side:WaitForChild('UIListLayout'):GetPropertyChangedSignal('AbsoluteContentSize'):Connect(function()
-                Side.CanvasSize = UDim2.fromOffset(0, Side.UIListLayout.AbsoluteContentSize.Y);
+                Side.CanvasSize = UDim2.fromOffset(0, Library:Unscale(Side.UIListLayout.AbsoluteContentSize.Y));
             end);
         end;
 
