@@ -423,6 +423,7 @@ function Library:GetScreenBounds()
 end
 
 Library.UIScale = 1
+Library.OpenDropdowns = {}
 
 function Library:Unscale(Value)
     return Value / Library.UIScale
@@ -621,7 +622,9 @@ end;
 
 function Library:MouseIsOverOpenedFrame(Ctx, IgnorePopups)
     for Frame, _ in next, Library.OpenedFrames do
-        if Library:IsMouseOverFrame(Frame) then
+        if (not Frame.Parent) or (not Frame.Visible) then
+            Library.OpenedFrames[Frame] = nil;
+        elseif Library:IsMouseOverFrame(Frame) then
             return true;
         end;
     end;
@@ -2457,19 +2460,26 @@ do
 
         local function UpdatePosition()
             local BtnPos, BtnSize = GearOuter.AbsolutePosition, GearOuter.AbsoluteSize;
-            local View = ScreenGui.AbsoluteSize;
+            local Min, Max = Library:GetScreenBounds();
             local W, H = PopupOuter.AbsoluteSize.X, PopupOuter.AbsoluteSize.Y;
+            local Pad = 4;
 
             local X = BtnPos.X;
             local Y = BtnPos.Y + BtnSize.Y + 3;
 
-            if X + W > View.X - 4 then
-                X = math.max(BtnPos.X + BtnSize.X - W, 4);
+            if X + W > Max.X - Pad then
+                X = BtnPos.X + BtnSize.X - W;
             end;
 
-            if Y + H > View.Y - 4 then
-                Y = math.max(BtnPos.Y - H - 3, 4);
+            if Y + H > Max.Y - Pad then
+                local UpY = BtnPos.Y - H - 3;
+                if UpY >= Min.Y + Pad then
+                    Y = UpY;
+                end;
             end;
+
+            X = math.clamp(X, Min.X + Pad, math.max(Max.X - W - Pad, Min.X + Pad));
+            Y = math.clamp(Y, Min.Y + Pad, math.max(Max.Y - H - Pad, Min.Y + Pad));
 
             PopupOuter.Position = UDim2.fromOffset(X, Y);
         end;
@@ -2519,6 +2529,12 @@ do
             Settings.Opened = false;
             PopupOuter.Visible = false;
             SetIconColor('FontColor');
+
+            for Dd in next, Library.OpenDropdowns do
+                if Dd.Outer and Dd.Outer:IsDescendantOf(PopupOuter) then
+                    pcall(function() Dd:CloseDropdown() end);
+                end;
+            end;
 
             for _, Child in next, Settings.Children do
                 Child:Hide();
@@ -3676,19 +3692,29 @@ do
             Parent = ScreenGui;
         });
 
+        local ListTargetH = 0;
+
         local function RecalculateListPosition()
             if not ListOuter.Visible then return end;
-            local X = DropdownOuter.AbsolutePosition.X
-            local Y = DropdownOuter.AbsolutePosition.Y + DropdownOuter.AbsoluteSize.Y + 1
-            local Height = ListOuter.AbsoluteSize.Y
-            local MaxHeight = (MAX_DROPDOWN_ITEMS * 20 + 2) * Library.UIScale
-            local Min, Max = Library:GetScreenBounds()
-            local Above = DropdownOuter.AbsolutePosition.Y - 1
+            local Scale = Library.UIScale;
+            local Min, Max = Library:GetScreenBounds();
+            local OPos, OSize = DropdownOuter.AbsolutePosition, DropdownOuter.AbsoluteSize;
+            local Cur = ListOuter.AbsoluteSize.Y;
+            local Full = math.max(ListTargetH * Scale, Cur);
+            if Full <= 0 then Full = (MAX_DROPDOWN_ITEMS * 20 + 2) * Scale end;
 
-            -- open upwards when there is no room below
-            if Y + MaxHeight > Max.Y and Above - Min.Y >= MaxHeight then
-                Y = Above - Height
-            end
+            local Below = Max.Y - (OPos.Y + OSize.Y + 1);
+            local Above = (OPos.Y - 1) - Min.Y;
+            local Y;
+
+            if Full <= Below or Below >= Above then
+                Y = OPos.Y + OSize.Y + 1;
+            else
+                Y = OPos.Y - 1 - Cur;
+            end;
+
+            Y = math.clamp(Y, Min.Y, math.max(Max.Y - Cur, Min.Y));
+            local X = math.clamp(OPos.X, Min.X, math.max(Max.X - ListOuter.AbsoluteSize.X, Min.X));
 
             ListOuter.Position = UDim2.fromOffset(X, Y);
         end;
@@ -3904,12 +3930,17 @@ do
             Dropdown:BuildDropdownList();
         end;
 
+        Dropdown.Outer = DropdownOuter;
+        Dropdown.ListFrame = ListOuter;
+
         function Dropdown:OpenDropdown()
             ListOuter.Visible = true;
             Library.OpenedFrames[ListOuter] = true;
+            Library.OpenDropdowns[Dropdown] = true;
 
             local Count = #Dropdown.Values;
             local Height = math.clamp(Count * 20, 0, MAX_DROPDOWN_ITEMS * 20) + 1;
+            ListTargetH = Height;
             ListOuter.ClipsDescendants = true;
             ListOuter.Size = UDim2.fromOffset(Library:Unscale(DropdownOuter.AbsoluteSize.X), 0);
             Library:Tween(ListOuter, 0.18, { Size = UDim2.fromOffset(Library:Unscale(DropdownOuter.AbsoluteSize.X), Height) });
@@ -3919,6 +3950,7 @@ do
         function Dropdown:CloseDropdown()
             ListOuter.Visible = false;
             Library.OpenedFrames[ListOuter] = nil;
+            Library.OpenDropdowns[Dropdown] = nil;
             Library:Tween(DropdownArrow, 0.18, { Rotation = 0 });
         end;
 
