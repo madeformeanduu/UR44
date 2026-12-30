@@ -2010,7 +2010,7 @@ do
                 KeybindsToggle:SetNormal(not ShowToggle);
                 KeybindsToggle:SetText(string.format('[%s] %s (%s)', tostring(KeyPicker.Value), Info.Text, KeyPicker.Mode));
                 KeybindsToggle:Display(State);
-                KeybindsToggle:SetShown(State and true or false);
+                KeybindsToggle:SetShown((State or (Library.ShowAllKeybinds and KeyPicker.Value ~= 'None')) and true or false);
             end;
 
             local YSize = 0;
@@ -4149,6 +4149,7 @@ local NotifyPositions = {
     top         = { Anchor = Vector2.new(0.5, 0); Position = UDim2.new(0.5, 0, 0, 40);   Align = Enum.HorizontalAlignment.Center; Reverse = false; };
     topright    = { Anchor = Vector2.new(1, 0);   Position = UDim2.new(1, -10, 0, 40);   Align = Enum.HorizontalAlignment.Right;  Reverse = false; };
     left        = { Anchor = Vector2.new(0, 0.5); Position = UDim2.new(0, 0, 0.5, 0);    Align = Enum.HorizontalAlignment.Left;   Reverse = false; };
+    centerabove = { Anchor = Vector2.new(0.5, 0.5); Position = UDim2.new(0.5, 0, 0.36, 0);  Align = Enum.HorizontalAlignment.Center; Reverse = false; };
     center      = { Anchor = Vector2.new(0.5, 0.5); Position = UDim2.new(0.5, 0, 0.5, 0); Align = Enum.HorizontalAlignment.Center; Reverse = false; };
     right       = { Anchor = Vector2.new(1, 0.5); Position = UDim2.new(1, -10, 0.5, 0); Align = Enum.HorizontalAlignment.Right;  Reverse = false; };
     bottomleft  = { Anchor = Vector2.new(0, 1);   Position = UDim2.new(0, 0, 1, -10);    Align = Enum.HorizontalAlignment.Left;   Reverse = true; };
@@ -4161,6 +4162,7 @@ local NotifyAliases = {
     t = 'top'; topmiddle = 'top'; topcenter = 'top'; uppermiddle = 'top';
     tr = 'topright'; righttop = 'topright';
     l = 'left'; middleleft = 'left'; centerleft = 'left';
+    ca = 'centerabove'; abovecenter = 'centerabove'; uppercenter = 'centerabove'; centerup = 'centerabove';
     c = 'center'; middle = 'center'; centre = 'center'; middlecenter = 'center';
     r = 'right'; middleright = 'right'; centerright = 'right';
     bl = 'bottomleft'; leftbottom = 'bottomleft';
@@ -4368,6 +4370,8 @@ do
 end;
 
 Library.ShowToggleFrameInKeybinds = true;
+Library.ShowAllKeybinds = false;
+Library.NotifyOverride = nil;
 
 function Library:SetKeybindMenuVisible(Bool)
     if Library.KeybindFrame then
@@ -4387,7 +4391,7 @@ function Library:SetWatermark(Text)
     Library.WatermarkText.Text = Text;
 end;
 
-function Library:Notify(Text, Time, Position)
+function Library:Notify(Text, Time, Position, Opts)
 
     if type(Time) == 'string' and Position == nil and NormalizeNotifyPosition(Time) then
         Position = Time;
@@ -4395,6 +4399,16 @@ function Library:Notify(Text, Time, Position)
     end;
 
     Text = tostring(Text);
+
+    if typeof(Opts) == 'Color3' then
+        Opts = { Accent = Opts };
+    elseif type(Opts) ~= 'table' then
+        Opts = {};
+    end;
+
+    local Over = Library.NotifyOverride or {};
+    local AccentOverride = Opts.Accent or Over.Accent;
+    local TextOverride = Opts.Text or Over.Text;
 
     local Area, PositionKey = Library:GetNotificationArea(Position);
     local PositionData = NotifyPositions[PositionKey];
@@ -4465,6 +4479,10 @@ function Library:Notify(Text, Time, Position)
         Parent = InnerFrame;
     });
 
+    if TextOverride then
+        NotifyLabel.TextColor3 = TextOverride;
+    end;
+
     local LeftColor = Library:Create('Frame', {
         BackgroundColor3 = Library.AccentColor;
         BorderSizePixel = 0;
@@ -4474,9 +4492,13 @@ function Library:Notify(Text, Time, Position)
         Parent = NotifyOuter;
     });
 
-    Library:AddToRegistry(LeftColor, {
-        BackgroundColor3 = 'AccentColor';
-    }, true);
+    if AccentOverride then
+        LeftColor.BackgroundColor3 = AccentOverride;
+    else
+        Library:AddToRegistry(LeftColor, {
+            BackgroundColor3 = 'AccentColor';
+        }, true);
+    end;
 
     pcall(NotifyOuter.TweenSize, NotifyOuter, UDim2.new(0, XSize + 8 + 4, 0, YSize), 'Out', 'Quad', 0.4, true);
 
