@@ -1698,6 +1698,23 @@ do
 
         assert(Info.Default, 'AddKeyPicker: Missing default value.');
 
+        -- name shown in the keybind list: ShortName, else a custom Text, else the toggle's own name
+        local function ListName()
+            local Name = Info.ShortName;
+            if type(Name) ~= 'string' or Name == '' then
+                Name = Info.Text;
+                if type(Name) ~= 'string' or Name == '' or Name == 'Bind' then
+                    Name = ToggleLabel and ToggleLabel.Text or 'Bind';
+                end;
+            end;
+            Name = tostring(Name):gsub('<[^>]->', '');
+            local Max = Library.KeybindNameMax or 22;
+            if #Name > Max then
+                Name = Name:sub(1, Max - 2) .. '..';
+            end;
+            return Name;
+        end;
+
         local KeyPicker = {
             Value = Info.Default;
             Toggled = false;
@@ -2008,7 +2025,7 @@ do
 
             if KeybindsToggle.Loaded then
                 KeybindsToggle:SetNormal(not ShowToggle);
-                KeybindsToggle:SetText(string.format('[%s] %s (%s)', tostring(KeyPicker.Value), Info.Text, KeyPicker.Mode));
+                KeybindsToggle:SetText(string.format('[%s] %s (%s)', tostring(KeyPicker.Value), ListName(), KeyPicker.Mode));
                 KeybindsToggle:Display(State);
                 KeybindsToggle:SetShown((State or (Library.ShowAllKeybinds and KeyPicker.Value ~= 'None')) and true or false);
             end;
@@ -4371,6 +4388,7 @@ end;
 
 Library.ShowToggleFrameInKeybinds = true;
 Library.ShowAllKeybinds = false;
+Library.KeybindNameMax = 22;
 Library.NotifyOverride = nil;
 
 function Library:SetKeybindMenuVisible(Bool)
