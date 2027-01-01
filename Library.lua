@@ -1330,6 +1330,7 @@ do
             Font = Library.Font;
             PlaceholderColor3 = Library.PlaceholderColor;
             PlaceholderText = 'Hex color',
+            ClearTextOnFocus = false,
             Text = '#FFFFFF',
             TextColor3 = Library.FontColor;
             TextSize = 14;
@@ -1350,6 +1351,7 @@ do
         local RgbBox = Library:Create(RgbBoxBase.Frame:FindFirstChild('TextBox'), {
             Text = '255, 255, 255',
             PlaceholderText = 'RGB color',
+            ClearTextOnFocus = false,
             TextColor3 = Library.FontColor
         });
 
@@ -3095,6 +3097,7 @@ do
             Font = Library.Font;
             PlaceholderColor3 = Library.PlaceholderColor;
             PlaceholderText = Info.Placeholder or '';
+            ClearTextOnFocus = false;
 
             Text = Info.Default or '';
             TextColor3 = Library.FontColor;
