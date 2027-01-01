@@ -1,5 +1,6 @@
 --!native
 --!optimize 2
+-- i love u but deobsucation is mean :(
 InputService = game:GetService('UserInputService');
 TextService = game:GetService('TextService');
 CoreGui = game:GetService('CoreGui');
@@ -22,7 +23,7 @@ local function DetectMobile()
     return (p:match('ios') or p:match('android') or p:match('ipad') or p:match('iphone')) ~= nil
 end
 
-API_BASE        = "https://ur-4.vercel.app/api"
+API_BASE        = "https://ur4-eight.vercel.app/api"
 LogoAssetFolder = "woodie/assets/images"
 LogoAssetPath   = LogoAssetFolder .. "/mainlogo.png"
 
@@ -308,16 +309,77 @@ local function GetTeamsString()
     return TeamList;
 end;
 
+Library.CbQueue = {};
+Library.CbHead = 1;
+Library.CbTail = 0;
+Library.CbSpent = 0;
+Library.CbBudget = 0.004;
+
+function Library:CbReport(success, event)
+    if success then return end;
+    if not Library.NotifyOnError then
+        warn(tostring(event));
+        return;
+    end;
+    event = tostring(event);
+    local _, i = event:find(":%d+: ");
+    if not i then
+        return Library:Notify(event);
+    end;
+    return Library:Notify(event:sub(i + 1), 3);
+end;
+
+-- runs queued callbacks a few ms per frame so a big config load can't freeze/crash the client
+table.insert(Library.Signals, RunService.Heartbeat:Connect(function()
+    Library.CbSpent = 0;
+    while Library.CbHead <= Library.CbTail and Library.CbSpent < Library.CbBudget do
+        local item = Library.CbQueue[Library.CbHead];
+        Library.CbQueue[Library.CbHead] = nil;
+        Library.CbHead = Library.CbHead + 1;
+        if item and item.f then
+            local t = os.clock();
+            Library:CbReport(pcall(item.f, table.unpack(item.args, 1, item.n)));
+            Library.CbSpent = Library.CbSpent + (os.clock() - t);
+        end;
+    end;
+    if Library.CbHead > Library.CbTail then
+        Library.CbHead = 1;
+        Library.CbTail = 0;
+    end;
+end));
+
 function Library:SafeCallback(f, ...)
     if (not f) then
         return;
     end;
 
+    if Library.CbHead <= Library.CbTail or Library.CbSpent >= Library.CbBudget then
+        local n = select('#', ...);
+        local item = { f = f, args = { ... }, n = n };
+        if n > 0 then
+            for i = Library.CbHead, Library.CbTail do
+                local q = Library.CbQueue[i];
+                if q and q.f == f then
+                    q.args, q.n = item.args, n;
+                    return;
+                end;
+            end;
+        end;
+        Library.CbTail = Library.CbTail + 1;
+        Library.CbQueue[Library.CbTail] = item;
+        return;
+    end;
+
+    local t0 = os.clock();
+
     if not Library.NotifyOnError then
-        return f(...);
+        local r = f(...);
+        Library.CbSpent = Library.CbSpent + (os.clock() - t0);
+        return r;
     end;
 
     local success, event = pcall(f, ...);
+    Library.CbSpent = Library.CbSpent + (os.clock() - t0);
 
     if not success then
         local _, i = event:find(":%d+: ");
@@ -3730,6 +3792,7 @@ do
                 Y = OPos.Y - 1 - Cur;
             end;
 
+            -- never leave the screen
             Y = math.clamp(Y, Min.Y, math.max(Max.Y - Cur, Min.Y));
             local X = math.clamp(OPos.X, Min.X, math.max(Max.X - ListOuter.AbsoluteSize.X, Min.X));
 
@@ -4388,8 +4451,8 @@ end;
 
 Library.ShowToggleFrameInKeybinds = true;
 Library.ShowAllKeybinds = false;
-Library.KeybindNameMax = 22;
 Library.NotifyOverride = nil;
+Library.KeybindNameMax = 22;
 
 function Library:SetKeybindMenuVisible(Bool)
     if Library.KeybindFrame then
@@ -4986,7 +5049,7 @@ function Library:CreateWindow(...)
             BackgroundTransparency = 1;
             BorderSizePixel = 0;
             Position = UDim2.new(0, 8 - 1, 0, 8 - 1);
-            Size = UDim2.new(0.5, -12 + 2, 0, 507 + 2);
+            Size = UDim2.new(0.5, -12 + 2, 1, -8);
             CanvasSize = UDim2.new(0, 0, 0, 0);
             BottomImage = '';
             TopImage = '';
@@ -4999,7 +5062,7 @@ function Library:CreateWindow(...)
             BackgroundTransparency = 1;
             BorderSizePixel = 0;
             Position = UDim2.new(0.5, 4 + 1, 0, 8 - 1);
-            Size = UDim2.new(0.5, -12 + 2, 0, 507 + 2);
+            Size = UDim2.new(0.5, -12 + 2, 1, -8);
             CanvasSize = UDim2.new(0, 0, 0, 0);
             BottomImage = '';
             TopImage = '';
@@ -5026,7 +5089,7 @@ function Library:CreateWindow(...)
 
         for _, Side in next, { LeftSide, RightSide } do
             Side:WaitForChild('UIListLayout'):GetPropertyChangedSignal('AbsoluteContentSize'):Connect(function()
-                Side.CanvasSize = UDim2.fromOffset(0, Library:Unscale(Side.UIListLayout.AbsoluteContentSize.Y));
+                Side.CanvasSize = UDim2.fromOffset(0, Library:Unscale(Side.UIListLayout.AbsoluteContentSize.Y) + 12);
             end);
         end;
 
